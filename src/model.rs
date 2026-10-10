@@ -1,7 +1,5 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::cmp::Ordering;
-use std::collections::BTreeSet;
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 
@@ -324,7 +322,7 @@ pub fn parse_node_line(line: &str, line_no: usize) -> Result<Node, ModelError> {
     let attrs = map
         .get("attrs")
         .cloned()
-        .unwrap_or_else(|| Value::Null);
+        .unwrap_or(Value::Null);
 
     Ok(Node {
         id,

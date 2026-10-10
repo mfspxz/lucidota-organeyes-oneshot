@@ -78,7 +78,7 @@ impl GroqJudge {
     /// Returns the raw response body on success or an error description on failure.
     fn curl_request(&self, payload: &str) -> Result<String, String> {
         let output = Command::new("curl")
-            .args(&[
+            .args([
                 "-sS",
                 "-X",
                 "POST",

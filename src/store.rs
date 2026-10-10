@@ -1,12 +1,16 @@
-use crate::model::{
-    edge_id, Edge, Layer, ModelError, Node, NodeId, Relationship,
-};
-use std::collections::{HashMap, HashSet, BTreeSet};
+use crate::model::{Edge, Layer, ModelError, Node, NodeId};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// In‑memory representation of the graph.
 pub struct GraphStore {
     pub nodes: HashMap<NodeId, Node>,
     pub edges: Vec<Edge>,
+}
+
+impl Default for GraphStore {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl GraphStore {
@@ -182,7 +186,6 @@ impl GraphStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Confidence, SourceRef};
 
     fn sample_nodes() -> &'static str {
         r#"

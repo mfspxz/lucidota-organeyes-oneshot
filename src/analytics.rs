@@ -154,16 +154,16 @@ impl<'a> Analytics<'a> {
                 let v_dist = dist[&v];
                 for w in self.neighbors(&v) {
                     // path discovery
-                    if dist[&w] < 0 {
+                    if dist[w] < 0 {
                         dist.insert(w.clone(), v_dist + 1);
                         q.push_back(w.clone());
                     }
                     // path counting
-                    if dist[&w] == v_dist + 1 {
+                    if dist[w] == v_dist + 1 {
                         let sigma_v = sigma[&v];
-                        let sigma_w = sigma[&w];
+                        let sigma_w = sigma[w];
                         sigma.insert(w.clone(), sigma_w + sigma_v);
-                        pred.get_mut(&w).unwrap().push(v.clone());
+                        pred.get_mut(w).unwrap().push(v.clone());
                     }
                 }
             }
@@ -307,7 +307,7 @@ impl<'a> Analytics<'a> {
         let betw = self.betweenness();
         let mut chains: Vec<Vec<NodeId>> = Vec::new();
 
-        for (src, _) in &self.store.nodes {
+        for src in self.store.nodes.keys() {
             if src == target {
                 continue;
             }
@@ -352,6 +352,7 @@ impl<'a> Analytics<'a> {
         let mut ap: HashSet<NodeId> = HashSet::new();
         let mut time = 0usize;
 
+        #[allow(clippy::too_many_arguments)]
         fn dfs(
             u: &NodeId,
             time: &mut usize,
@@ -382,7 +383,7 @@ impl<'a> Analytics<'a> {
                         ap,
                         und_adj,
                     );
-                    let low_u = low[&u];
+                    let low_u = low[u];
                     let low_v = low[v];
                     low.insert(u.clone(), low_u.min(low_v));
 
@@ -391,13 +392,13 @@ impl<'a> Analytics<'a> {
                         ap.insert(u.clone());
                     }
                     if parent.get(u).is_some()
-                        && low[&v] >= disc[&u]
+                        && low[v] >= disc[u]
                     {
                         ap.insert(u.clone());
                     }
                 } else if parent.get(u) != Some(v) {
                     // back edge
-                    let low_u = low[&u];
+                    let low_u = low[u];
                     let disc_v = disc[v];
                     low.insert(u.clone(), low_u.min(disc_v));
                 }

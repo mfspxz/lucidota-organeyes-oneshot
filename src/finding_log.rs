@@ -1,5 +1,4 @@
 use sha2::{Digest, Sha256};
-use std::env;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -183,6 +182,10 @@ impl FindingLog {
     }
 
     /// Returns the number of records in the log.
+    pub fn is_empty(&self) -> bool {
+        self.records.is_empty()
+    }
+
     pub fn len(&self) -> usize {
         self.records.len()
     }
@@ -191,6 +194,7 @@ impl FindingLog {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::env;
     use std::fs;
     use std::path::PathBuf;
 
@@ -250,12 +254,9 @@ mod tests {
 
     #[test]
     fn test_in_memory_corruption_detection() {
-        let mut log = FindingLog {
-            path: PathBuf::new(),
-            records: vec![],
-        };
-        log.append("alice", "type1", "body")
-            .expect("append");
+        let path = unique_temp_path();
+        let mut log = FindingLog::open(&path).expect("open");
+        log.append("alice", "type1", "body").expect("append");
         assert!(log.verify().is_ok());
 
         // Mutate a record's body.
@@ -264,6 +265,7 @@ mod tests {
         }
         let err = log.verify().expect_err("should detect tampered body");
         assert!(err.contains("hash mismatch"));
+        let _ = fs::remove_file(&path);
     }
 
     #[test]
@@ -272,6 +274,6 @@ mod tests {
         let mut log = FindingLog::open(&path).expect("open");
         let err = log.append("", "type", "body").expect_err("should reject");
         assert!(err.contains("non‑empty"));
-        fs::remove_file(&path).unwrap();
+        let _ = fs::remove_file(&path);
     }
 }

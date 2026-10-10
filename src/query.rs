@@ -54,7 +54,7 @@ impl<'a> Queries<'a> {
         let mut node_counts: HashMap<Layer, usize> = HashMap::new();
         for node in self.store.nodes.values() {
             if let Some(layer) = &node.layer {
-                *node_counts.entry(layer.clone()).or_default() += 1;
+                *node_counts.entry(*layer).or_default() += 1;
             }
         }
 
@@ -63,7 +63,7 @@ impl<'a> Queries<'a> {
         for edge in &self.store.edges {
             if let Some(node) = self.store.node(&edge.from) {
                 if let Some(layer) = &node.layer {
-                    *edge_counts.entry(layer.clone()).or_default() += 1;
+                    *edge_counts.entry(*layer).or_default() += 1;
                 }
             }
         }
@@ -78,7 +78,7 @@ impl<'a> Queries<'a> {
             })
             .collect();
 
-        summaries.sort_by(|a, b| a.layer.cmp(&b.layer));
+        summaries.sort_by_key(|a| a.layer);
         summaries
     }
 
@@ -136,7 +136,7 @@ impl<'a> Queries<'a> {
             *counts.entry(edge.confidence).or_default() += 1;
         }
         let mut hist: Vec<(Confidence, usize)> = counts.into_iter().collect();
-        hist.sort_by(|(c1, _), (c2, _)| c2.rank().cmp(&c1.rank()));
+        hist.sort_by_key(|(c, _)| std::cmp::Reverse(c.rank()));
         hist
     }
 }
@@ -204,24 +204,24 @@ mod tests {
                 id: "e1".to_string(),
                 from: NodeId::new("n1", 0).expect("test id"),
                 to: NodeId::new("n2", 0).expect("test id"),
-                rel: crate::model::Relationship::new("rel1"),
-                confidence: Confidence::new(5), // Confirmed
+                rel: crate::model::Relationship::new("owns", 0).expect("owns in vocabulary"),
+                confidence: Confidence::Confirmed, // Confirmed
                 sources: vec![],
             },
             Edge {
                 id: "e2".to_string(),
                 from: NodeId::new("n2", 0).expect("test id"),
                 to: NodeId::new("n3", 0).expect("test id"),
-                rel: crate::model::Relationship::new("rel2"),
-                confidence: Confidence::new(3), // likely
+                rel: crate::model::Relationship::new("owns", 0).expect("owns in vocabulary"),
+                confidence: Confidence::Likely, // likely
                 sources: vec![],
             },
             Edge {
                 id: "e3".to_string(),
                 from: NodeId::new("n3", 0).expect("test id"),
                 to: NodeId::new("n1", 0).expect("test id"),
-                rel: crate::model::Relationship::new("rel3"),
-                confidence: Confidence::new(1), // speculative
+                rel: crate::model::Relationship::new("owns", 0).expect("owns in vocabulary"),
+                confidence: Confidence::Speculative, // speculative
                 sources: vec![],
             },
         ];
@@ -253,11 +253,11 @@ mod tests {
         let mut summary = queries.layers_summary();
         // Expect two layers: human and technical.
         assert_eq!(summary.len(), 2);
-        summary.sort_by(|a, b| a.layer.name().cmp(b.layer.name()));
-        assert_eq!(summary[0].layer.name(), "human");
+        summary.sort_by_key(|a| a.layer.to_string());
+        assert_eq!(summary[0].layer.to_string(), "HUMAN");
         assert_eq!(summary[0].nodes, 1);
         assert_eq!(summary[0].edges, 1); // e1 originates from n1 (human)
-        assert_eq!(summary[1].layer.name(), "technical");
+        assert_eq!(summary[1].layer.to_string(), "TECHNICAL");
         assert_eq!(summary[1].nodes, 1);
         assert_eq!(summary[1].edges, 1); // e2 originates from n2 (technical)
     }
@@ -296,13 +296,15 @@ mod tests {
         let store = make_store();
         let queries = Queries::new(&store);
         let hist = queries.confidence_histogram();
-        // Expect three confidence levels: 5,3,1.
+        // Expect three confidence levels: Confirmed=5, Likely=4, Speculative=2.
         assert_eq!(hist.len(), 3);
         assert_eq!(hist[0].0.rank(), 5);
         assert_eq!(hist[0].1, 1);
-        assert_eq!(hist[1].0.rank(), 3);
+        assert_eq!(hist[1].0.rank(), 4);
         assert_eq!(hist[1].1, 1);
-        assert_eq!(hist[2].0.rank(), 1);
+        assert_eq!(hist[2].0.rank(), 2);
         assert_eq!(hist[2].1, 1);
     }
+
+
 }
